@@ -22,6 +22,22 @@ class OnlineStoreApp extends StatelessWidget {
   }
 }
 
+class Order {
+  final String id;
+  final List<Product> items;
+  final double total;
+  String status;
+  final DateTime date;
+
+  Order({
+    required this.id,
+    required this.items,
+    required this.total,
+    required this.status,
+    required this.date,
+  });
+}
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -30,7 +46,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
- final List<Product> dummyProducts = [
+  final List<Product> dummyProducts = [
     Product(
       id: '1',
       name: 'Wireless Headphones',
@@ -290,6 +306,8 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   final List<Product> cart = [];
+  final List<Order> activeOrders = [];
+  final List<Order> orderHistory = [];
   int loyaltyPoints = 150;
 
   @override
@@ -301,12 +319,34 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+              padding: const EdgeInsets.symmetric(horizontal: 4.0),
               child: Chip(
                 backgroundColor: Colors.amber[100],
                 label: Text('⭐ $loyaltyPoints pts', style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
             ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.history),
+            tooltip: 'Orders & History',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => OrderManagementScreen(
+                    activeOrders: activeOrders,
+                    orderHistory: orderHistory,
+                    onCancelOrder: (order) {
+                      setState(() {
+                        activeOrders.remove(order);
+                        order.status = 'Cancelled';
+                        orderHistory.add(order);
+                      });
+                    },
+                  ),
+                ),
+              );
+            },
           ),
           IconButton(
             icon: const Icon(Icons.shopping_cart),
@@ -316,10 +356,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 MaterialPageRoute(
                   builder: (context) => CartScreen(
                     cart: cart,
-                    loyaltyPoints: loyaltyPoints,
-                    onOrderComplete: (earnedPoints) {
+                    onOrderComplete: (newOrder) {
                       setState(() {
-                        loyaltyPoints += earnedPoints;
+                        int earned = (newOrder.total / 1000).floor();
+                        loyaltyPoints += earned;
+                        activeOrders.add(newOrder);
                         cart.clear();
                       });
                     },
@@ -363,22 +404,14 @@ class _HomeScreenState extends State<HomeScreen> {
               },
               child: Card(
                 elevation: 3,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: ClipRRect(
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(12),
-                        ),
-                        child: Image.network(
-                          product.imageUrl,
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                        ),
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                        child: Image.network(product.imageUrl, fit: BoxFit.cover, width: double.infinity),
                       ),
                     ),
                     Padding(
@@ -386,23 +419,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            product.name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          Text(product.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14), maxLines: 1),
                           const SizedBox(height: 4),
-                          Text(
-                            'LKR ${product.price.toStringAsFixed(2)}',
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                          Text('LKR ${product.price.toStringAsFixed(2)}', style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
                         ],
                       ),
                     ),
@@ -421,11 +440,7 @@ class ProductDetailScreen extends StatelessWidget {
   final Product product;
   final Function(Product) onAddToCart;
 
-  const ProductDetailScreen({
-    super.key,
-    required this.product,
-    required this.onAddToCart,
-  });
+  const ProductDetailScreen({super.key, required this.product, required this.onAddToCart});
 
   @override
   Widget build(BuildContext context) {
@@ -434,52 +449,21 @@ class ProductDetailScreen extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Image.network(
-            product.imageUrl,
-            height: 250,
-            width: double.infinity,
-            fit: BoxFit.cover,
-          ),
+          Image.network(product.imageUrl, height: 250, width: double.infinity, fit: BoxFit.cover),
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  product.category.toUpperCase(),
-                  style: TextStyle(
-                    color: Colors.grey[600],
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
-                ),
+                Text(product.category.toUpperCase(), style: TextStyle(color: Colors.grey[600], fontWeight: FontWeight.bold, fontSize: 12)),
                 const SizedBox(height: 8),
-                Text(
-                  product.name,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                Text(product.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                Text(
-                  'LKR ${product.price.toStringAsFixed(2)}',
-                  style: TextStyle(
-                    fontSize: 20,
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                Text('LKR ${product.price.toStringAsFixed(2)}', style: TextStyle(fontSize: 20, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 16),
-                const Text(
-                  'Description',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                const Text('Description', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                Text(
-                  product.description,
-                  style: const TextStyle(fontSize: 14, color: Colors.black87),
-                ),
+                Text(product.description, style: const TextStyle(fontSize: 14, color: Colors.black87)),
               ],
             ),
           ),
@@ -489,11 +473,7 @@ class ProductDetailScreen extends StatelessWidget {
             child: SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  foregroundColor: Colors.white,
-                ),
+                style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14), backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: Colors.white),
                 onPressed: () {
                   onAddToCart(product);
                   Navigator.pop(context);
@@ -511,15 +491,9 @@ class ProductDetailScreen extends StatelessWidget {
 
 class CartScreen extends StatelessWidget {
   final List<Product> cart;
-  final int loyaltyPoints;
-  final Function(int) onOrderComplete;
+  final Function(Order) onOrderComplete;
 
-  const CartScreen({
-    super.key,
-    required this.cart,
-    required this.loyaltyPoints,
-    required this.onOrderComplete,
-  });
+  const CartScreen({super.key, required this.cart, required this.onOrderComplete});
 
   @override
   Widget build(BuildContext context) {
@@ -575,16 +549,22 @@ class CartScreen extends StatelessWidget {
                                 builder: (context) => PaymentScreen(
                                   totalAmount: total,
                                   onPaymentSuccess: () {
-                                    int earned = (total / 1000).floor(); 
-                                    onOrderComplete(earned);
-                                    Navigator.pop(context); 
-                                    Navigator.pop(context); 
-                                    
+                                    final newOrder = Order(
+                                      id: 'ORD${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}',
+                                      items: List.from(cart),
+                                      total: total,
+                                      status: 'Preparing',
+                                      date: DateTime.now(),
+                                    );
+                                    onOrderComplete(newOrder);
+                                    Navigator.pop(context);
+                                    Navigator.pop(context);
+
                                     showDialog(
                                       context: context,
                                       builder: (context) => AlertDialog(
                                         title: const Text('Order & Payment Successful!'),
-                                        content: Text('Thank you! You earned +$earned Loyalty Points[cite: 1].'),
+                                        content: const Text('Push notification sent: Your order is now being prepared.'),
                                         actions: [
                                           TextButton(
                                             onPressed: () => Navigator.pop(context),
@@ -614,11 +594,7 @@ class PaymentScreen extends StatefulWidget {
   final double totalAmount;
   final VoidCallback onPaymentSuccess;
 
-  const PaymentScreen({
-    super.key,
-    required this.totalAmount,
-    required this.onPaymentSuccess,
-  });
+  const PaymentScreen({super.key, required this.totalAmount, required this.onPaymentSuccess});
 
   @override
   State<PaymentScreen> createState() => _PaymentScreenState();
@@ -631,7 +607,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Secure Online Payment[cite: 1]')),
+      appBar: AppBar(title: const Text('Secure Online Payment')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Form(
@@ -639,10 +615,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Amount to Pay: LKR ${widget.totalAmount.toStringAsFixed(2)}',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
+              Text('Amount to Pay: LKR ${widget.totalAmount.toStringAsFixed(2)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 20),
               const Text('Select Payment Method', style: TextStyle(fontWeight: FontWeight.bold)),
               Row(
@@ -713,6 +686,74 @@ class _PaymentScreenState extends State<PaymentScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class OrderManagementScreen extends StatelessWidget {
+  final List<Order> activeOrders;
+  final List<Order> orderHistory;
+  final Function(Order) onCancelOrder;
+
+  const OrderManagementScreen({
+    super.key,
+    required this.activeOrders,
+    required this.orderHistory,
+    required this.onCancelOrder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Orders & Tracking'),
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'Active Tracking'),
+              Tab(text: 'Order History'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            activeOrders.isEmpty
+                ? const Center(child: Text('No active orders right now.'))
+                : ListView.builder(
+                    itemCount: activeOrders.length,
+                    itemBuilder: (context, index) {
+                      final order = activeOrders[index];
+                      return Card(
+                        margin: const EdgeInsets.all(8),
+                        child: ListTile(
+                          title: Text('Order #${order.id}'),
+                          subtitle: Text('Status: ${order.status}\nTotal: LKR ${order.total.toStringAsFixed(2)}'),
+                          isThreeLine: true,
+                          trailing: ElevatedButton(
+                            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                            onPressed: () => onCancelOrder(order),
+                            child: const Text('Cancel'),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+            orderHistory.isEmpty
+                ? const Center(child: Text('No past order history.'))
+                : ListView.builder(
+                    itemCount: orderHistory.length,
+                    itemBuilder: (context, index) {
+                      final order = orderHistory[index];
+                      return ListTile(
+                        title: Text('Order #${order.id} (${order.status})'),
+                        subtitle: Text('Date: ${order.date.toString().substring(0, 10)} - LKR ${order.total.toStringAsFixed(2)}'),
+                      );
+                    },
+                  ),
+          ],
         ),
       ),
     );
