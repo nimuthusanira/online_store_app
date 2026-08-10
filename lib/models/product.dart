@@ -14,4 +14,16 @@ class Product {
     required this.imageUrl,
     required this.description,
   });
+
+  // ADD THIS FACTORY CONSTRUCTOR:
+  factory Product.fromJson(Map<String, dynamic> json) {
+    return Product(
+      id: json['id'].toString(),
+      name: json['name'] ?? '',
+      category: json['category'] ?? '',
+      price: double.parse(json['price'].toString()),
+      imageUrl: json['imageUrl'] ?? '',
+      description: json['description'] ?? '',
+    );
+  }
 }
