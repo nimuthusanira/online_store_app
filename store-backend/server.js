@@ -82,6 +82,46 @@ app.get('/api/products', async (req, res) => {
     }
 });
 
+// 5. POST Endpoint: Login user
+app.post('/api/login', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        let pool = await sql.connect(dbConfig);
+        let result = await pool.request()
+            .input('email', sql.NVarChar, email)
+            .input('password', sql.NVarChar, password)
+            .query('SELECT * FROM Users WHERE email = @email AND password = @password');
+        
+        if (result.recordset.length > 0) {
+            res.status(200).json(result.recordset[0]); 
+        } else {
+            res.status(401).send({ error: 'Invalid email or password' });
+        }
+    } catch (err) {
+        res.status(500).send({ error: err.message });
+    }
+});
+
+// 6. POST Endpoint: Register user
+app.post('/api/register', async (req, res) => {
+    try {
+        const { name, email, password, phone, address, city } = req.body;
+        let pool = await sql.connect(dbConfig);
+        await pool.request()
+            .input('name', sql.NVarChar, name)
+            .input('email', sql.NVarChar, email)
+            .input('password', sql.NVarChar, password) 
+            .input('phone', sql.NVarChar, phone)
+            .input('address', sql.NVarChar, address)
+            .input('city', sql.NVarChar, city)
+            .query('INSERT INTO Users (name, email, password, phone, address, city) VALUES (@name, @email, @password, @phone, @address, @city)');
+        
+        res.status(201).send({ message: 'User registered successfully!' });
+    } catch (err) {
+        res.status(500).send({ error: err.message });
+    }
+});
+
 const PORT = 3000;
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);

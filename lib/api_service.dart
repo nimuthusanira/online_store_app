@@ -3,10 +3,10 @@ import 'package:http/http.dart' as http;
 import 'models/product.dart';
 
 class ApiService {
-  // Base URL for the API (pointing to the root /api path)
+ 
   static const String baseUrl = 'http://localhost:3000/api';
 
-  // 1. Fetch all orders from SSMS via Node.js
+ 
   static Future<List<Map<String, dynamic>>> fetchOrders() async {
     try {
       final response = await http.get(Uri.parse('$baseUrl/orders'));
@@ -20,7 +20,7 @@ class ApiService {
     return [];
   }
 
-  // 2. Insert a new order into SSMS via Node.js
+  
   static Future<void> insertOrder(String id, double total, String status, DateTime date) async {
     try {
       await http.post(
@@ -38,7 +38,7 @@ class ApiService {
     }
   }
 
-  // 3. Update order status in SSMS via Node.js
+  
   static Future<void> updateOrderStatus(String id, String status) async {
     try {
       await http.put(
@@ -51,7 +51,7 @@ class ApiService {
     }
   }
 
-  // 4. Fetch all 30 products from SSMS database via Node.js
+  
   static Future<List<Product>> fetchProducts() async {
     try {
       final response = await http.get(Uri.parse('$baseUrl/products'));
@@ -63,5 +63,49 @@ class ApiService {
       print('Error fetching products: $e');
     }
     return [];
+  }
+
+ 
+  static Future<Map<String, dynamic>?> login(String email, String password) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/login'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'email': email,
+          'password': password,
+        }),
+      );
+      if (response.statusCode == 200) {
+        return json.decode(response.body) as Map<String, dynamic>;
+      }
+    } catch (e) {
+      print('Error logging in: $e');
+    }
+    return null;
+  }
+
+  
+  static Future<bool> register(String name, String email, String password, String phone, String address, String city) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/register'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'name': name,
+          'email': email,
+          'password': password,
+          'phone': phone,
+          'address': address,
+          'city': city,
+        }),
+      );
+      if (response.statusCode == 201) {
+        return true;
+      }
+    } catch (e) {
+      print('Error registering: $e');
+    }
+    return false;
   }
 }
