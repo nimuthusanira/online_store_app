@@ -3,10 +3,10 @@ import 'package:http/http.dart' as http;
 import 'models/product.dart';
 
 class ApiService {
- 
-  static const String baseUrl = 'http://localhost:3000/api';
+  
+  // TODO: Replace 192.168.x.x with your computer's actual IPv4 address from ipconfig
+  static const String baseUrl = 'http://172.20.10.4:3000/api';
 
- 
   static Future<List<Map<String, dynamic>>> fetchOrders() async {
     try {
       final response = await http.get(Uri.parse('$baseUrl/orders'));
@@ -20,7 +20,6 @@ class ApiService {
     return [];
   }
 
-  
   static Future<void> insertOrder(String id, double total, String status, DateTime date) async {
     try {
       await http.post(
@@ -38,7 +37,6 @@ class ApiService {
     }
   }
 
-  
   static Future<void> updateOrderStatus(String id, String status) async {
     try {
       await http.put(
@@ -51,7 +49,6 @@ class ApiService {
     }
   }
 
-  
   static Future<List<Product>> fetchProducts() async {
     try {
       final response = await http.get(Uri.parse('$baseUrl/products'));
@@ -65,7 +62,6 @@ class ApiService {
     return [];
   }
 
- 
   static Future<Map<String, dynamic>?> login(String email, String password) async {
     try {
       final response = await http.post(
@@ -85,7 +81,6 @@ class ApiService {
     return null;
   }
 
-  
   static Future<bool> register(String name, String email, String password, String phone, String address, String city) async {
     try {
       final response = await http.post(

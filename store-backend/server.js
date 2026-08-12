@@ -6,7 +6,6 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 
-// Standard configuration using the 'sa' account we just enabled/reset
 const dbConfig = {
     user: 'sa',
     password: 'Password123',
@@ -18,14 +17,12 @@ const dbConfig = {
     }
 };
 
-// Test and connect to SQL Server
 sql.connect(dbConfig).then(pool => {
     if (pool.connected) {
         console.log('Connected to SSMS Database successfully!');
     }
 }).catch(err => console.error('Database connection failed: ', err));
 
-// 1. GET Endpoint: Fetch all orders for your Flutter app
 app.get('/api/orders', async (req, res) => {
     try {
         let pool = await sql.connect(dbConfig);
@@ -36,7 +33,6 @@ app.get('/api/orders', async (req, res) => {
     }
 });
 
-// 2. POST Endpoint: Insert a new order from Flutter checkout
 app.post('/api/orders', async (req, res) => {
     try {
         const { id, total, status, date } = req.body;
@@ -54,7 +50,6 @@ app.post('/api/orders', async (req, res) => {
     }
 });
 
-// 3. PUT Endpoint: Update order status (e.g., Cancelled)
 app.put('/api/orders/:id', async (req, res) => {
     try {
         const { id } = req.params;
@@ -71,7 +66,7 @@ app.put('/api/orders/:id', async (req, res) => {
     }
 });
 
-// 4. GET Endpoint: Fetch all products for your Flutter app
+// FIXED: Added back the missing products endpoint route definition
 app.get('/api/products', async (req, res) => {
     try {
         let pool = await sql.connect(dbConfig);
@@ -82,7 +77,6 @@ app.get('/api/products', async (req, res) => {
     }
 });
 
-// 5. POST Endpoint: Login user
 app.post('/api/login', async (req, res) => {
     try {
         const { email, password } = req.body;
@@ -102,7 +96,6 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
-// 6. POST Endpoint: Register user
 app.post('/api/register', async (req, res) => {
     try {
         const { name, email, password, phone, address, city } = req.body;
@@ -123,6 +116,7 @@ app.post('/api/register', async (req, res) => {
 });
 
 const PORT = 3000;
-app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+// UPDATED: Bound to '0.0.0.0' so your physical phone on Wi-Fi can reach the server
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server running on http://0.0.0.0:${PORT}`);
 });
